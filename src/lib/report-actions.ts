@@ -8,7 +8,6 @@ import { reportSchema } from "@/lib/schemas";
 import { uploadImageToCloudinary } from "@/lib/cloudinary";
 import { obfuscateCoordinates } from "@/lib/geoUtils";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { MAX_ACTIVE_REPORTS_PER_USER } from "@/lib/report-limits";
 const MAX_REPORTS_PER_HOUR = 5;
 
@@ -117,7 +116,7 @@ export async function createReport(formData: FormData) {
 
   // Fuera del try/catch: redirect() lanza una excepción a propósito
   revalidatePath("/dashboard");
-  redirect("/dashboard");
+  return { success: true };
 }
 
 // src/lib/report-actions.ts (agregá esta función al final)

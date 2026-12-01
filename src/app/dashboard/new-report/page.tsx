@@ -8,6 +8,7 @@ import { createReport } from "@/lib/report-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useRouter } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -32,12 +33,15 @@ const LocationPicker = dynamic(() => import("@/components/LocationPicker"), {
 export default function NewReportPage() {
   const [isPending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
+  const router = useRouter();
+  const [fileKey, setFileKey] = useState(0);
 
   const {
     register,
     handleSubmit,
     setValue,
     control,
+    reset,
     formState: { errors },
   } = useForm<ReportInput>({
     resolver: zodResolver(reportSchema),
@@ -71,8 +75,14 @@ export default function NewReportPage() {
 
       try {
         const result = await createReport(formData);
-        if (result?.error) setServerError(result.error);
-        // Si salió bien, el redirect() de la action navega solo
+        if (result?.error) {
+          setServerError(result.error);
+          return;
+        }
+        // Éxito: limpiar el form y volver al dashboard
+        reset();
+        setFileKey((k) => k + 1);
+        router.push("/dashboard");
       } catch {
         setServerError("No se pudo enviar el reporte. Probá de nuevo.");
       }
@@ -155,7 +165,7 @@ export default function NewReportPage() {
 
               {/* Nombre y Descripción */}
               <div className="space-y-2">
-                <Label htmlFor="petName">Nombre de la mascota (Opcional)</Label>
+                <Label htmlFor="petName">Nombre de la mascota</Label>
                 <Input
                   id="petName"
                   placeholder="Ej: Firulais, Michi..."
@@ -222,6 +232,7 @@ export default function NewReportPage() {
               <div className="space-y-2">
                 <Label htmlFor="image">Foto de la mascota *</Label>
                 <Input
+                  key={fileKey}
                   id="image"
                   type="file"
                   accept="image/*"

@@ -3,14 +3,14 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Calendar, LogOut, MapPin, PawPrint, Plus } from "lucide-react";
-import { auth, signOut } from "@/lib/auth";
+import { Calendar, MapPin, PawPrint, Plus } from "lucide-react";
+import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { resolveReport } from "@/lib/report-actions";
 import { cn } from "@/lib/utils";
 import { SPECIES_LABEL } from "@/lib/report-labels";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import ResolveButton from "@/components/ResolveButton";
 import {
   Card,
@@ -20,6 +20,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import LogoutButton from "@/components/LogoutButton";
 
 const PAGE_SIZE = 12;
 
@@ -30,11 +31,6 @@ const dateFormatter = new Intl.DateTimeFormat("es-AR", {
   minute: "2-digit",
   timeZone: "America/Argentina/Buenos_Aires",
 });
-
-async function logout() {
-  "use server";
-  await signOut({ redirectTo: "/login" });
-}
 
 async function resolveReportForm(formData: FormData): Promise<void> {
   "use server";
@@ -115,16 +111,7 @@ export default function DashboardPage({
               <span className="hidden sm:inline">Nuevo Reporte</span>
             </Link>
 
-            <form action={logout}>
-              <Button
-                variant="ghost"
-                size="icon"
-                type="submit"
-                title="Cerrar sesión"
-              >
-                <LogOut className="h-5 w-5 text-gray-600" />
-              </Button>
-            </form>
+            <LogoutButton />
           </div>
         </div>
       </header>
