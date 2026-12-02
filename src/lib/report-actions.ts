@@ -5,17 +5,28 @@ import sharp from "sharp";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { reportSchema } from "@/lib/schemas";
-import { uploadImageToCloudinary } from "@/lib/cloudinary";
+import { uploadImageToCloudinary, deleteImage } from "@/lib/cloudinary";
 import { obfuscateCoordinates } from "@/lib/geoUtils";
 import { revalidatePath } from "next/cache";
-import { MAX_ACTIVE_REPORTS_PER_USER } from "@/lib/report-limits";
-const MAX_REPORTS_PER_HOUR = 5;
+import {
+  MAX_ACTIVE_REPORTS_PER_USER,
+  MAX_IMAGE_BYTES,
+  MAX_REPORTS_PER_HOUR,
+} from "@/lib/report-limits";
 
 // Valida que sea una imagen real, la achica y elimina el EXIF (GPS incluido)
-async function sanitizeImage(file: File): Promise<File | null> {
+type SanitizeResult = { ok: true; file: File } | { ok: false; error: string };
+
+async function sanitizeImage(file: File): Promise<SanitizeResult> {
+  if (file.size > MAX_IMAGE_BYTES) {
+    return {
+      ok: false,
+      error: "La foto supera los 5 MB. Probá con una más liviana.",
+    };
+  }
   try {
     const input = Buffer.from(await file.arrayBuffer());
-    const output = await sharp(input)
+    const output = await sharp(input, { limitInputPixels: 50_000_000 })
       .rotate()
       .resize({
         width: 1600,
@@ -25,11 +36,14 @@ async function sanitizeImage(file: File): Promise<File | null> {
       })
       .webp({ quality: 80 })
       .toBuffer();
-    return new File([new Uint8Array(output)], "report.webp", {
-      type: "image/webp",
-    });
+    return {
+      ok: true,
+      file: new File([new Uint8Array(output)], "report.webp", {
+        type: "image/webp",
+      }),
+    };
   } catch {
-    return null;
+    return { ok: false, error: "El archivo no es una imagen válida" };
   }
 }
 
@@ -61,15 +75,20 @@ export async function createReport(formData: FormData) {
   const data = parsed.data;
 
   // Rate limit simple por usuario
-  const recentCount = await prisma.report.count({
-    where: {
-      userId,
-      createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) },
-    },
+  const WINDOW_MS = 60 * 60 * 1000;
+  const since = new Date(Date.now() - WINDOW_MS);
+
+  const recent = await prisma.report.findMany({
+    where: { userId, createdAt: { gte: since } },
+    orderBy: { createdAt: "asc" },
+    select: { createdAt: true },
+    take: MAX_REPORTS_PER_HOUR,
   });
-  if (recentCount >= MAX_REPORTS_PER_HOUR) {
+  if (recent.length >= MAX_REPORTS_PER_HOUR) {
+    const freesAt = recent[0].createdAt.getTime() + WINDOW_MS;
+    const mins = Math.max(1, Math.ceil((freesAt - Date.now()) / 60000));
     return {
-      error: "Creaste muchos reportes en poco tiempo. Probá más tarde.",
+      error: `Podés crear hasta ${MAX_REPORTS_PER_HOUR} reportes por hora. Probá de nuevo en ~${mins} min.`,
     };
   }
   const activeCount = await prisma.report.count({
@@ -81,12 +100,14 @@ export async function createReport(formData: FormData) {
     };
   }
   const cleanImage = await sanitizeImage(data.image);
-  if (!cleanImage) {
-    return { error: "El archivo no es una imagen válida" };
+  if (!cleanImage.ok) {
+    return { error: cleanImage.error };
   }
 
+  let uploaded: { url: string; publicId: string } | null = null;
+
   try {
-    const imageUrl = await uploadImageToCloudinary(cleanImage);
+    uploaded = await uploadImageToCloudinary(cleanImage.file);
     const publicCoords = obfuscateCoordinates(data.lat, data.lng, 400);
 
     await prisma.report.create({
@@ -95,9 +116,9 @@ export async function createReport(formData: FormData) {
         species: data.species,
         petName: data.petName || null,
         description: data.description,
-        contactInfo: data.contactInfo, // ← faltaba
+        contactInfo: data.contactInfo,
         locationRef: data.locationRef || null,
-        imageUrl,
+        imageUrl: uploaded.url,
         realLat: data.lat,
         realLng: data.lng,
         publicLat: publicCoords.lat,
@@ -109,17 +130,16 @@ export async function createReport(formData: FormData) {
     });
   } catch (error) {
     console.error("Error al crear reporte:", error);
+    // Si la imagen subió pero el INSERT falló, no la dejamos huérfana
+    if (uploaded) await deleteImage(uploaded.publicId);
     return {
       error: "Ocurrió un error al guardar el reporte. Intentá de nuevo.",
     };
   }
 
-  // Fuera del try/catch: redirect() lanza una excepción a propósito
   revalidatePath("/dashboard");
   return { success: true };
 }
-
-// src/lib/report-actions.ts (agregá esta función al final)
 
 export async function resolveReport(reportId: string) {
   if (typeof reportId !== "string" || reportId.length === 0) {
@@ -151,12 +171,18 @@ export async function resolveReport(reportId: string) {
     }
 
     // 2. Actualizamos el estado
-    await prisma.report.update({
-      where: { id: reportId },
+    const { count } = await prisma.report.updateMany({
+      where: { id: reportId, userId: session.user.id, status: "ACTIVE" },
       data: { status: "RESOLVED" },
     });
+    if (count === 0)
+      return {
+        error:
+          "No se pudo resolver el reporte (no existe, no es tuyo o ya estaba resuelto)",
+      };
 
     revalidatePath("/dashboard");
+    revalidatePath(`/dashboard/report/${reportId}`);
     return { success: true };
   } catch (error) {
     console.error("Error al resolver reporte:", error);

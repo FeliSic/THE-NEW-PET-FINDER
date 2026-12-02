@@ -1,4 +1,5 @@
 // src/lib/schemas.ts
+import { MAX_IMAGE_BYTES } from "@/lib/report-limits";
 import { z } from "zod";
 
 export const registerSchema = z.object({
@@ -16,15 +17,20 @@ export const loginSchema = z.object({
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const ALLOWED_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+];
 
 export const reportSchema = z.object({
   type: z.enum(["LOST", "FOUND"], {
-    message: "Debes seleccionar si la mascota está perdida o fue encontrada",
+    error: "Debes seleccionar si la mascota está perdida o fue encontrada",
   }),
   species: z.enum(["DOG", "CAT", "BIRD", "OTHER"], {
-    message: "Seleccioná una especie válida",
+    error: "Seleccioná una especie válida",
   }),
   petName: z
     .string()
@@ -40,16 +46,17 @@ export const reportSchema = z.object({
     .max(1000, "La descripción no puede superar los 1000 caracteres"),
   lat: z
     .number({ error: "La ubicación en el mapa es obligatoria" })
-    .min(-90)
-    .max(90),
+    .min(-90, "Latitud inválida")
+    .max(90, "Latitud inválida"),
   lng: z
     .number({ error: "La ubicación en el mapa es obligatoria" })
-    .min(-180)
-    .max(180),
+    .min(-180, "Longitud inválida")
+    .max(180, "Longitud inválida"),
   image: z
-    .instanceof(File, { message: "Debes subir una foto de la mascota" })
+    .instanceof(File, { error: "Debes subir una foto de la mascota" })
+    .refine((f) => f.size > 0, "Debes subir una foto de la mascota")
     .refine(
-      (f) => f.size > 0 && f.size <= MAX_IMAGE_BYTES,
+      (f) => f.size <= MAX_IMAGE_BYTES,
       "La imagen no puede superar los 5 MB",
     )
     .refine(

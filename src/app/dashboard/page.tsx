@@ -24,6 +24,8 @@ import LogoutButton from "@/components/LogoutButton";
 
 const PAGE_SIZE = 12;
 
+const IMAGE_SIZES = "(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw";
+
 const dateFormatter = new Intl.DateTimeFormat("es-AR", {
   day: "numeric",
   month: "short",
@@ -31,6 +33,27 @@ const dateFormatter = new Intl.DateTimeFormat("es-AR", {
   minute: "2-digit",
   timeZone: "America/Argentina/Buenos_Aires",
 });
+
+/* ───────────── Imágenes: transformaciones de Cloudinary ───────────── */
+
+const UPLOAD_SEGMENT = "/upload/";
+
+function withTransform(url: string, transform: string): string {
+  const i = url.indexOf(UPLOAD_SEGMENT);
+  if (i === -1) return url; // URL que no es de Cloudinary: se usa tal cual
+  const at = i + UPLOAD_SEGMENT.length;
+  return `${url.slice(0, at)}${transform}/${url.slice(at)}`;
+}
+
+// Foto completa, sin recorte: el animal se ve entero siempre
+function fitImageUrl(url: string): string {
+  return withTransform(url, "c_fit,w_900,f_auto,q_auto");
+}
+
+// Miniatura desenfocada para el fondo (~1-2 KB)
+function blurImageUrl(url: string): string {
+  return withTransform(url, "c_fill,w_40,h_50,e_blur:600,q_auto,f_auto");
+}
 
 async function resolveReportForm(formData: FormData): Promise<void> {
   "use server";
@@ -253,17 +276,35 @@ function ReportCard({
         isOwner && "border-indigo-300",
       )}
     >
-      <div className="relative h-48 w-full bg-gray-100">
+      <div className="relative aspect-4/5 w-full overflow-hidden bg-muted">
+        {/* Fondo: la misma foto desenfocada, sin barras grises */}
         <Image
-          src={report.imageUrl}
+          src={blurImageUrl(report.imageUrl)}
+          alt={`Mascota ${report.petName ?? "sin nombre"}`}
+          aria-hidden
+          fill
+          sizes={IMAGE_SIZES}
+          className="pointer-events-none scale-110 object-cover opacity-70 blur-2xl select-none"
+        />
+
+        {/* Foto completa: nunca se recorta el animal */}
+        <Image
+          src={fitImageUrl(report.imageUrl)}
           alt={`Mascota ${report.petName ?? "sin nombre"}`}
           fill
-          sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-          className="object-cover"
+          sizes={IMAGE_SIZES}
+          className="object-contain drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]"
         />
+
+        {/* Scrim superior: el Badge se lee sobre cualquier foto */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-linear-to-b from-black/30 to-transparent" />
+
+        {/* Borde interno sutil */}
+        <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-black/5" />
+
         <Badge
           className={cn(
-            "absolute right-3 top-3",
+            "absolute right-3 top-3 shadow-md",
             report.type === "LOST"
               ? "bg-red-500 hover:bg-red-600"
               : "bg-green-500 hover:bg-green-600",
@@ -441,7 +482,7 @@ function ReportsSkeleton() {
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="h-96 animate-pulse rounded-xl bg-white/70" />
+        <div key={i} className="h-168 animate-pulse rounded-xl bg-white/70" />
       ))}
     </div>
   );
