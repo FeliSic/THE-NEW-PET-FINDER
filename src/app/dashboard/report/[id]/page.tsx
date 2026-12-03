@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 import { SPECIES_LABEL } from "@/lib/report-labels";
 import { Badge } from "@/components/ui/badge";
-import MapView from "@/components/MapViewLoader";
+import ReportMapView from "@/components/ReportMapView";
 
 type Params = Promise<{ id: string }>;
 
@@ -105,10 +105,11 @@ async function ReportDetail({ params }: { params: Params }) {
           </span>
         </div>
 
-        <MapView
+        <ReportMapView
           lat={report.publicLat}
           lng={report.publicLng}
           petName={report.petName ?? "Mascota"}
+          radiusMeters={400}
         />
       </div>
     </div>

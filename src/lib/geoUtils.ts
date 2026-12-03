@@ -10,7 +10,7 @@ function randomUnit(): number {
 export function obfuscateCoordinates(
   lat: number,
   lng: number,
-  radiusMeters = 400,
+  radiusMeters = 50,
 ) {
   const metersPerDegLat = 111_320;
   const metersPerDegLng = 111_320 * Math.cos((lat * Math.PI) / 180);

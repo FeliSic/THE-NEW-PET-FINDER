@@ -108,7 +108,7 @@ export async function createReport(formData: FormData) {
 
   try {
     uploaded = await uploadImageToCloudinary(cleanImage.file);
-    const publicCoords = obfuscateCoordinates(data.lat, data.lng, 400);
+    const publicCoords = obfuscateCoordinates(data.lat, data.lng, 50);
 
     await prisma.report.create({
       data: {
