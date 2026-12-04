@@ -21,6 +21,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import LogoutButton from "@/components/LogoutButton";
+import { ShareFlyerButton } from "@/components/ShareFlyerButton";
 
 const PAGE_SIZE = 12;
 
@@ -408,7 +409,7 @@ function ReportCard({
           </p>
         )}
 
-        <div className="flex w-full gap-2">
+        <div className="flex w-full items-center gap-2">
           <Link
             href={`/dashboard/report/${report.id}`}
             className={cn(
@@ -429,7 +430,20 @@ function ReportCard({
             <ContactButton contactInfo={report.contactInfo} />
           )}
 
-          <ShareCardButton reportId={report.id} />
+          <ShareCardButton
+            reportId={report.id}
+            imageUrl={report.imageUrl}
+            petName={report.petName ?? "Mascota"}
+            type={report.type}
+            locationRef={report.locationRef}
+          />
+          <ShareFlyerButton
+            reportId={report.id}
+            imageUrl={report.imageUrl}
+            petName={report.petName ?? "Mascota"}
+            type={report.type}
+            locationRef={report.locationRef}
+          />
         </div>
       </CardFooter>
     </Card>
