@@ -19,7 +19,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import Link from "next/link";
-import { PawPrint } from "lucide-react";
+import { ArrowLeft, PawPrint } from "lucide-react";
 import RedirectIfAuthenticated from "@/components/RedirectIfAuthenticated"; // 👈 Importamos el auxiliar
 
 export default function RegisterPage() {
@@ -70,6 +70,13 @@ export default function RegisterPage() {
     // 👇 Envolvemos todo el formulario con el protector
     <RedirectIfAuthenticated>
       <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-blue-50 to-indigo-100 p-4">
+        <Link
+          href="/"
+          className="absolute left-4 top-4 flex items-center gap-1.5 text-sm text-gray-600 hover:text-indigo-600 transition-colors sm:left-6 sm:top-6"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Volver al inicio
+        </Link>
         <Card className="w-full max-w-md shadow-xl">
           <CardHeader className="text-center">
             <div className="flex justify-center mb-4">

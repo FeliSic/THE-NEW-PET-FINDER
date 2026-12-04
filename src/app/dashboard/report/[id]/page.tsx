@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin, PawPrint } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -39,8 +39,9 @@ export default function ReportMapPage({ params }: { params: Params }) {
 /* ───────────── Parte dinámica ───────────── */
 
 async function ReportDetail({ params }: { params: Params }) {
+  // Dejamos esta linea de codigo
+  // sin usar para que el compilador no marque error de variable sin usar, ya que la autenticación no es necesaria para ver el reporte
   const session = await auth();
-  if (!session?.user) redirect("/login");
 
   const { id } = await params;
 

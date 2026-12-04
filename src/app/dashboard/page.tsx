@@ -2,7 +2,6 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Calendar, MapPin, PawPrint, Plus } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -12,6 +11,7 @@ import { SPECIES_LABEL } from "@/lib/report-labels";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import ResolveButton from "@/components/ResolveButton";
+import { ShareCardButton } from "@/components/ShareCardButton";
 import {
   Card,
   CardContent,
@@ -64,10 +64,11 @@ async function resolveReportForm(formData: FormData): Promise<void> {
 
 /* ───────────── Consultas ───────────── */
 
-// Un solo select para las dos secciones. Nunca realLat/realLng ni el email del autor
+// Un solo select para las dos secciones. Nunca realLat/realLng ni el email del autor.
+// userId es opcional: sin sesión, "others" trae todos los reportes activos.
 function fetchReports(
   scope: "mine" | "others",
-  userId: string,
+  userId: string | undefined,
   skip: number,
   take: number,
 ) {
@@ -75,7 +76,10 @@ function fetchReports(
     where:
       scope === "mine"
         ? { status: "ACTIVE", userId }
-        : { status: "ACTIVE", userId: { not: userId } },
+        : {
+            status: "ACTIVE",
+            ...(userId ? { userId: { not: userId } } : {}),
+          },
     // `id` desempata para que el orden sea estable entre páginas
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip,
@@ -112,30 +116,18 @@ export default function DashboardPage({
     <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100">
       <header className="sticky top-0 z-10 border-b bg-white/80 backdrop-blur">
         <div className="container mx-auto flex items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2">
             <PawPrint className="h-6 w-6 text-indigo-600" />
             <span className="hidden text-xl font-bold sm:inline">
               Pet Finder
             </span>
-          </div>
+          </Link>
 
-          <div className="flex items-center gap-4">
-            <Suspense
-              fallback={<span className="hidden h-5 w-28 sm:inline-block" />}
-            >
-              <UserGreeting />
-            </Suspense>
-
-            <Link
-              href="/dashboard/new-report"
-              className={cn(buttonVariants({ size: "sm" }), "gap-2")}
-            >
-              <Plus className="h-4 w-4" />
-              <span className="hidden sm:inline">Nuevo Reporte</span>
-            </Link>
-
-            <LogoutButton />
-          </div>
+          <Suspense
+            fallback={<span className="hidden h-5 w-28 sm:inline-block" />}
+          >
+            <HeaderActions />
+          </Suspense>
         </div>
       </header>
 
@@ -154,26 +146,54 @@ export default function DashboardPage({
 
 /* ───────────── Partes dinámicas (dentro de Suspense) ───────────── */
 
-async function UserGreeting() {
+async function HeaderActions() {
   const session = await auth();
-  const name = session?.user?.name ?? session?.user?.email;
+
+  if (!session?.user) {
+    return (
+      <div className="flex items-center gap-2">
+        <Link href="/register" className={cn(buttonVariants({ size: "sm" }))}>
+          Crear cuenta
+        </Link>
+      </div>
+    );
+  }
+
+  const name = session.user.name ?? session.user.email;
   return (
-    <span className="hidden text-sm text-gray-600 sm:inline">Hola, {name}</span>
+    <div className="flex items-center gap-4">
+      <span className="hidden text-sm text-gray-600 sm:inline">
+        Hola, {name}
+      </span>
+
+      <Link
+        href="/dashboard/new-report"
+        className={cn(buttonVariants({ size: "sm" }), "gap-2")}
+      >
+        <Plus className="h-4 w-4" />
+        <span className="hidden sm:inline">Nuevo Reporte</span>
+      </Link>
+
+      <LogoutButton />
+    </div>
   );
 }
 
 async function Reports({ searchParams }: { searchParams: SearchParams }) {
   const session = await auth();
   const userId = session?.user?.id;
-  if (!userId) redirect("/login");
 
   const { page: pageParam } = await searchParams;
 
-  // La paginación cuenta solo los reportes de otras personas
-  const totalOthers = await prisma.report.count({
-    where: { status: "ACTIVE", userId: { not: userId } },
+  // Con sesión: la paginación cuenta solo los reportes de otras personas.
+  // Sin sesión: cuenta todos los activos, porque no hay sección "míos".
+  const total = await prisma.report.count({
+    where: {
+      status: "ACTIVE",
+      ...(userId ? { userId: { not: userId } } : {}),
+    },
   });
-  const totalPages = Math.max(1, Math.ceil(totalOthers / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const requested = Number.parseInt(pageParam ?? "1", 10);
   const page = Number.isNaN(requested)
@@ -181,15 +201,15 @@ async function Reports({ searchParams }: { searchParams: SearchParams }) {
     : Math.min(Math.max(requested, 1), totalPages);
 
   const [mine, others] = await Promise.all([
-    // Mis reportes: solo en la página 1. El take es una red de seguridad
-    // por si alguien tiene datos anteriores al tope por usuario
-    page === 1
+    // Mis reportes: solo con sesión y en la página 1. El take es una red de
+    // seguridad por si alguien tiene datos anteriores al tope por usuario
+    page === 1 && userId
       ? fetchReports("mine", userId, 0, 50)
       : Promise.resolve([] as ReportItem[]),
     fetchReports("others", userId, (page - 1) * PAGE_SIZE, PAGE_SIZE),
   ]);
 
-  if (mine.length === 0 && totalOthers === 0) {
+  if (mine.length === 0 && total === 0) {
     return (
       <Card className="border-dashed py-12 text-center">
         <CardContent>
@@ -197,12 +217,25 @@ async function Reports({ searchParams }: { searchParams: SearchParams }) {
           <h3 className="mb-2 text-lg font-semibold text-gray-700">
             No hay reportes activos aún
           </h3>
-          <p className="mb-6 text-gray-500">
-            Sé el primero en reportar una mascota perdida o encontrada.
-          </p>
-          <Link href="/dashboard/new-report" className={buttonVariants()}>
-            Crear primer reporte
-          </Link>
+          {userId ? (
+            <>
+              <p className="mb-6 text-gray-500">
+                Sé el primero en reportar una mascota perdida o encontrada.
+              </p>
+              <Link href="/dashboard/new-report" className={buttonVariants()}>
+                Crear primer reporte
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="mb-6 text-gray-500">
+                Creá una cuenta para reportar una mascota perdida o encontrada.
+              </p>
+              <Link href="/register" className={buttonVariants()}>
+                Crear cuenta
+              </Link>
+            </>
+          )}
         </CardContent>
       </Card>
     );
@@ -213,6 +246,24 @@ async function Reports({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="space-y-10">
+      {!userId && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
+          <span>
+            Estás viendo los reportes públicos. Iniciá sesión para crear y
+            resolver reportes.
+          </span>
+          <Link
+            href="/login"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "border-indigo-300 bg-white",
+            )}
+          >
+            Iniciar sesión
+          </Link>
+        </div>
+      )}
+
       {mine.length > 0 && (
         <section aria-labelledby="mis-reportes">
           <div className="mb-4 flex items-center gap-3">
@@ -234,18 +285,18 @@ async function Reports({ searchParams }: { searchParams: SearchParams }) {
 
       <section aria-labelledby="comunidad">
         <h2 id="comunidad" className="mb-1 text-lg font-semibold text-gray-900">
-          Reportes de la comunidad
+          {userId ? "Reportes de la comunidad" : "Reportes de la comunidad"}
         </h2>
 
-        {totalOthers === 0 ? (
+        {total === 0 ? (
           <p className="text-sm text-gray-600">
             Todavía no hay reportes de otras personas.
           </p>
         ) : (
           <>
             <p className="mb-4 text-sm text-gray-600">
-              Mostrando {from}–{to} de {totalOthers}{" "}
-              {totalOthers === 1 ? "reporte" : "reportes"}
+              Mostrando {from}–{to} de {total}{" "}
+              {total === 1 ? "reporte" : "reportes"}
             </p>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {others.map((report) => (
@@ -377,6 +428,8 @@ function ReportCard({
           ) : (
             <ContactButton contactInfo={report.contactInfo} />
           )}
+
+          <ShareCardButton reportId={report.id} />
         </div>
       </CardFooter>
     </Card>

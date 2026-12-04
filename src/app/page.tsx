@@ -1,8 +1,7 @@
 // src/app/page.tsx
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { PawPrint } from "lucide-react";
-import SmartAuthButton from "@/components/SmartAuthButton"; // 👈 Importamos el botón
+import { PawPrint, MapPin } from "lucide-react";
 
 export default function HomePage() {
   return (
@@ -19,10 +18,19 @@ export default function HomePage() {
         </p>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-          {/* 👇 Botón Inteligente: Cambia entre "Iniciar sesión" y "Ir al Dashboard" */}
-          <SmartAuthButton />
+          <Link href="/dashboard">
+            <Button size="lg" className="gap-2">
+              <MapPin className="h-5 w-5" />
+              Ver reportes
+            </Button>
+          </Link>
 
-          {/* El botón de registro siempre está disponible */}
+          <Link href="/login">
+            <Button size="lg" variant="outline">
+              Iniciar sesión
+            </Button>
+          </Link>
+
           <Link href="/register">
             <Button size="lg" variant="secondary">
               Crear cuenta

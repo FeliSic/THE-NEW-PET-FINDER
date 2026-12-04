@@ -1,6 +1,6 @@
 // src/app/login/page.tsx
 "use client";
-
+import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,13 @@ export default function LoginPage() {
     // 👇 Envolvemos el formulario
     <RedirectIfAuthenticated>
       <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-blue-50 to-indigo-100 p-4">
+        <Link
+          href="/"
+          className="absolute left-4 top-4 flex items-center gap-1.5 text-sm text-gray-600 hover:text-indigo-600 transition-colors sm:left-6 sm:top-6"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Volver al inicio
+        </Link>
         <Card className="w-full max-w-md shadow-xl">
           <CardHeader className="text-center">
             <div className="flex justify-center mb-4">
