@@ -36,6 +36,8 @@ export function ShareCardButton({
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [storyFile, setStoryFile] = useState<File | null>(null);
+  const [storyDialog, setStoryDialog] = useState(false);
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
@@ -72,7 +74,6 @@ export function ShareCardButton({
     }
   };
 
-  // Share nativo del sistema; si no existe o falla, copiamos y avisamos
   const nativeShare = async () => {
     if (typeof navigator.share === "function") {
       try {
@@ -83,12 +84,13 @@ export function ShareCardButton({
         });
         return;
       } catch {
-        return; // el usuario canceló el sheet: no hay nada que hacer
+        return;
       }
     }
     await copyLink();
   };
 
+  // Genera la imagen y COPIA EL LINK ANTES de abrir cualquier sheet nativo
   const shareToStory = async () => {
     setBusy(true);
     try {
@@ -101,35 +103,46 @@ export function ShareCardButton({
         locationRef,
         url,
       });
+      // El link queda en el portapapeles ANTES de que el sheet tape la pantalla
+      await navigator.clipboard.writeText(url).catch(() => {});
+      setStoryFile(file);
+      setStoryDialog(true);
+    } catch {
+      showToast("No se pudo generar la imagen para historias.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
-      if (
-        typeof navigator.canShare === "function" &&
-        navigator.canShare({ files: [file] })
-      ) {
+  // Se ejecuta después de que el usuario leyó las instrucciones y confirmó
+  const confirmStoryShare = async () => {
+    setStoryDialog(false);
+    const file = storyFile;
+    setStoryFile(null);
+    if (!file) return;
+
+    if (
+      typeof navigator.canShare === "function" &&
+      navigator.canShare({ files: [file] })
+    ) {
+      try {
         await navigator.share({
           files: [file],
           title: "Pet Finder",
           text: getText(),
         });
-        await navigator.clipboard.writeText(url).catch(() => {});
-        showToast(
-          "Imagen lista. En Instagram: Historia → sticker Enlace → pegá la URL que también copiamos.",
-        );
-      } else {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(file);
-        a.download = file.name;
-        a.click();
-        URL.revokeObjectURL(a.href);
-        await navigator.clipboard.writeText(url).catch(() => {});
-        showToast(
-          "Imagen descargada y link copiado. Subila a tu historia y pegá la URL en un sticker de Enlace.",
-        );
+      } catch {
+        // canceló el sheet: el link igual quedó copiado
       }
-    } catch {
-      showToast("No se pudo generar la imagen para historias.");
-    } finally {
-      setBusy(false);
+    } else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(file);
+      a.download = file.name;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast(
+        "Imagen descargada y link copiado. Subila a tu historia y pegá la URL en un sticker de Enlace.",
+      );
     }
   };
 
@@ -217,6 +230,47 @@ export function ShareCardButton({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      {/* Diálogo de instrucciones: aparece ANTES del sheet nativo */}
+      {storyDialog && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-2xl">
+            <h3 className="mb-3 text-base font-semibold text-gray-900">
+              Compartir en tu historia
+            </h3>
+            <ol className="mb-4 space-y-2 text-sm text-gray-700">
+              <li>1. Ya copiamos el link del reporte a tu portapapeles.</li>
+              <li>2. En el menú que va a aparecer, elegí Instagram.</li>
+              <li>
+                3. En el editor de historias, agregá un sticker de Enlace y pegá
+                el link.
+              </li>
+            </ol>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setStoryDialog(false);
+                  setStoryFile(null);
+                }}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "flex-1",
+                )}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={confirmStoryShare}
+                className={cn(buttonVariants({ size: "sm" }), "flex-1")}
+              >
+                Elegir Instagram
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className="fixed bottom-4 left-1/2 z-50 w-max max-w-[90vw] -translate-x-1/2 rounded-full bg-gray-900 px-4 py-2 text-center text-sm text-white shadow-lg">

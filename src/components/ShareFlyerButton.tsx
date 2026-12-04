@@ -3,10 +3,9 @@
 
 import { useState } from "react";
 import { Loader2, Printer } from "lucide-react";
-
+import { buildFlyerFile, type ReportShareInfo } from "@/components/ShareCard";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
-import { buildFlyerFile, ReportShareInfo } from "@/components/ShareCard";
 
 export function ShareFlyerButton({
   reportId,
@@ -18,9 +17,9 @@ export function ShareFlyerButton({
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  const showToast = (msg: string) => {
+  const showToast = (msg: string, ms = 6000) => {
     setToast(msg);
-    window.setTimeout(() => setToast(null), 6000);
+    window.setTimeout(() => setToast(null), ms);
   };
 
   const onFlyer = async () => {
@@ -41,6 +40,11 @@ export function ShareFlyerButton({
         typeof navigator.canShare === "function" &&
         navigator.canShare({ files: [file] })
       ) {
+        // Toast ANTES del sheet: es lo único que alcanzás a leer en mobile
+        showToast(
+          "El folleto se abre en el menú de tu teléfono: guardalo o imprimilo desde ahí.",
+          4000,
+        );
         await navigator.share({
           files: [file],
           title: "Folleto Pet Finder",
