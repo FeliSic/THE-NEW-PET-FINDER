@@ -183,7 +183,7 @@ export async function buildStoryCardFile(data: ShareCardData): Promise<File> {
  */
 export async function buildFlyerFile(data: ShareCardData): Promise<File> {
   const W = 1240;
-  const H = 1754;
+  const H = 2100; // Más alto para que respire todo
   const IMG_H = 980;
   const PAD = 70;
 
@@ -217,14 +217,14 @@ export async function buildFlyerFile(data: ShareCardData): Promise<File> {
   ctx.lineTo(W - PAD, IMG_H + 370);
   ctx.stroke();
 
-  // QR grande: es el corazón del folleto impreso
+  // QR bien grande y centrado verticalmente en el panel inferior
   const qrDataUrl = await QRCode.toDataURL(data.url, {
     margin: 1,
     width: 720,
     color: { dark: "#111827", light: "#ffffff" },
   });
   const qrImg = await loadImage(qrDataUrl);
-  const qrSize = 380;
+  const qrSize = 520;
   const qrY = IMG_H + 420;
   ctx.drawImage(qrImg, PAD, qrY, qrSize, qrSize);
 
@@ -232,19 +232,20 @@ export async function buildFlyerFile(data: ShareCardData): Promise<File> {
   const tw = W - tx - PAD;
   ctx.fillStyle = "#111827";
   fitText(ctx, "Escané con tu cámara", tw, 56);
-  ctx.fillText("Escané con tu cámara", tx, qrY + 90);
+  ctx.fillText("Escané con tu cámara", tx, qrY + 120);
   ctx.fillStyle = "#4b5563";
   ctx.font = `normal 44px ${FONT}`;
-  ctx.fillText("para ver el reporte, el mapa", tx, qrY + 170);
-  ctx.fillText("y contactar a quien lo busca.", tx, qrY + 235);
+  ctx.fillText("para ver el reporte,", tx, qrY + 200);
+  ctx.fillText("el mapa y contactar.", tx, qrY + 260);
 
   ctx.fillStyle = "#4f46e5";
-  fitText(ctx, data.url.replace(/^https?:\/\//, ""), tw, 40);
-  ctx.fillText(data.url.replace(/^https?:\/\//, ""), tx, qrY + 330);
+  fitText(ctx, data.url.replace(/^https?:\/\//, ""), tw, 38);
+  ctx.fillText(data.url.replace(/^https?:\/\//, ""), tx, qrY + 380);
 
+  // Footer con aire abajo para que se vea completo
   ctx.fillStyle = "#9ca3af";
   ctx.font = `normal 36px ${FONT}`;
-  ctx.fillText("Pet Finder · 9 de Julio", PAD, H - 50);
+  ctx.fillText("Pet Finder · 9 de Julio", PAD, H - 70);
 
   return toFile(canvas, `pet-finder-folleto-${slugify(data.petName)}`);
 }
