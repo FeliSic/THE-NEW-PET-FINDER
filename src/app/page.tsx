@@ -19,14 +19,21 @@ export default function HomePage() {
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
           <Link href="/dashboard">
-            <Button size="lg" className="gap-2">
+            <Button
+              size="lg"
+              className="gap-2 bg-indigo-600 hover:bg-indigo-700"
+            >
               <MapPin className="h-5 w-5" />
               Ver reportes
             </Button>
           </Link>
 
           <Link href="/login">
-            <Button size="lg" variant="outline">
+            <Button
+              size="lg"
+              variant="outline"
+              className="bg-white hover:bg-gray-100"
+            >
               Iniciar sesión
             </Button>
           </Link>
