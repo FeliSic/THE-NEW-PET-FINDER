@@ -11,7 +11,7 @@ import { SPECIES_LABEL } from "@/lib/report-labels";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import ResolveButton from "@/components/ResolveButton";
-import { ShareCardButton } from "@/components/ShareCardButton";
+//import { ShareCardButton } from "@/components/ShareCardButton";
 import {
   Card,
   CardContent,
@@ -430,13 +430,6 @@ function ReportCard({
             <ContactButton contactInfo={report.contactInfo} />
           )}
 
-          <ShareCardButton
-            reportId={report.id}
-            imageUrl={report.imageUrl}
-            petName={report.petName ?? "Mascota"}
-            type={report.type}
-            locationRef={report.locationRef}
-          />
           <ShareFlyerButton
             reportId={report.id}
             imageUrl={report.imageUrl}
@@ -554,3 +547,13 @@ function ReportsSkeleton() {
     </div>
   );
 }
+
+// Si alguna vez se quiere volver a usar ShareCardButton, este es el código que estaba en el footer
+// arriba de ShareFlyerButton. Se comenta para no perderlo.
+/* <ShareCardButton
+            reportId={report.id}
+            imageUrl={report.imageUrl}
+            petName={report.petName ?? "Mascota"}
+            type={report.type}
+            locationRef={report.locationRef}
+          /> */
