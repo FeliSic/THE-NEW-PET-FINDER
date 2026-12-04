@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 import { SPECIES_LABEL } from "@/lib/report-labels";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import ReportMapView from "@/components/ReportMapView";
 
 type Params = Promise<{ id: string }>;
@@ -45,7 +46,7 @@ async function ReportDetail({ params }: { params: Params }) {
 
   const { id } = await params;
 
-  // Solo lo que se muestra: nunca realLat/realLng ni contactInfo
+  // Agregamos contactInfo al select
   const report = await prisma.report.findUnique({
     where: { id },
     select: {
@@ -54,6 +55,7 @@ async function ReportDetail({ params }: { params: Params }) {
       type: true,
       description: true,
       locationRef: true,
+      contactInfo: true,
       publicLat: true,
       publicLng: true,
       status: true,
@@ -113,6 +115,67 @@ async function ReportDetail({ params }: { params: Params }) {
           radiusMeters={400}
         />
       </div>
+
+      {/* Footer con botón de contactar */}
+      <div className="border-t bg-gray-50 p-6">
+        <div className="flex items-center justify-between gap-4">
+          <div className="text-sm text-gray-600">
+            <span className="font-medium">Contacto:</span>{" "}
+            <span className="break-all text-indigo-600">
+              {report.contactInfo}
+            </span>
+          </div>
+          <ContactButton contactInfo={report.contactInfo} />
+        </div>
+      </div>
     </div>
+  );
+}
+
+/* ───────────── Auxiliares ───────────── */
+
+// Arma un link de contacto a partir de texto libre. Devuelve null si no puede.
+function contactHref(raw: string): string | null {
+  const email = raw.match(/[^\s@]+@[^\s@]+\.[^\s@]+/);
+  if (email) return `mailto:${email[0].replace(/[.,;:)]+$/, "")}`;
+
+  let digits = raw.replace(/\D/g, "").replace(/^0+/, "");
+  if (digits.length < 8 || digits.length > 15) return null;
+
+  if (digits.startsWith("54")) {
+    if (!digits.startsWith("549") && digits.length === 12) {
+      digits = `549${digits.slice(2)}`;
+    }
+  } else {
+    if (digits.length === 12) {
+      for (const areaLen of [2, 3, 4]) {
+        if (digits.slice(areaLen, areaLen + 2) === "15") {
+          digits = digits.slice(0, areaLen) + digits.slice(areaLen + 2);
+          break;
+        }
+      }
+    }
+    digits = `549${digits}`;
+  }
+
+  return `https://wa.me/${digits}`;
+}
+
+function ContactButton({ contactInfo }: { contactInfo: string }) {
+  const href = contactHref(contactInfo);
+  if (!href) return null;
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        buttonVariants({ variant: "secondary", size: "sm" }),
+        "shrink-0",
+      )}
+    >
+      Contactar
+    </a>
   );
 }
