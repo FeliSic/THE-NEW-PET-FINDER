@@ -7,6 +7,11 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
+// Carpeta por entorno: dev sube a su subcarpeta y no ensucia la librería de prod.
+// Default = la carpeta de siempre: si falta la variable en un deploy de prod,
+// el comportamiento es idéntico al actual.
+const FOLDER = process.env.CLOUDINARY_FOLDER ?? "pet-finder";
+
 export type UploadedImage = { url: string; publicId: string };
 
 export async function uploadImageToCloudinary(
@@ -18,7 +23,7 @@ export async function uploadImageToCloudinary(
     cloudinary.uploader
       .upload_stream(
         {
-          folder: "pet-finder",
+          folder: FOLDER,
           resource_type: "image", // sharp ya garantiza que es una imagen real
         },
         (error, result) => {
