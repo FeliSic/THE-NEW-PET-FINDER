@@ -12,6 +12,8 @@ generator client {
 enum ReportType {
   LOST
   FOUND
+  TRANSIT
+  ADOPTION
 }
 
 enum PetSpecies {

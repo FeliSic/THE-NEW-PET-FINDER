@@ -5,7 +5,7 @@ export interface ReportShareInfo {
   reportId: string;
   imageUrl: string;
   petName: string;
-  type: "LOST" | "FOUND";
+  type: "LOST" | "FOUND" | "TRANSIT" | "ADOPTION";
   locationRef?: string | null;
 }
 
@@ -14,6 +14,19 @@ export interface ShareCardData extends ReportShareInfo {
 }
 
 const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
+
+/* Badge del canvas: un color y un texto por tipo de reporte.
+   Texto oscuro sobre amarillo/naranja porque blanco ahí no se lee,
+   y el folleto va impreso en papel. */
+const CANVAS_BADGE: Record<
+  ShareCardData["type"],
+  { label: string; fill: string; text: string }
+> = {
+  LOST: { label: "MASCOTA PERDIDA", fill: "#dc2626", text: "#ffffff" },
+  FOUND: { label: "MASCOTA ENCONTRADA", fill: "#16a34a", text: "#ffffff" },
+  TRANSIT: { label: "MASCOTA EN TRÁNSITO", fill: "#facc15", text: "#422006" },
+  ADOPTION: { label: "MASCOTA EN ADOPCIÓN", fill: "#f97316", text: "#431407" },
+};
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -107,16 +120,15 @@ function drawBadge(
   x: number,
   yCenter: number,
 ): void {
-  const lost = type === "LOST";
-  const label = lost ? "MASCOTA PERDIDA" : "MASCOTA ENCONTRADA";
+  const meta = CANVAS_BADGE[type];
   ctx.font = `bold 44px ${FONT}`;
-  const w = ctx.measureText(label).width + 64;
-  ctx.fillStyle = lost ? "#dc2626" : "#16a34a";
+  const w = ctx.measureText(meta.label).width + 64;
+  ctx.fillStyle = meta.fill;
   roundRect(ctx, x, yCenter - 40, w, 80, 40);
   ctx.fill();
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = meta.text;
   ctx.textBaseline = "middle";
-  ctx.fillText(label, x + 32, yCenter);
+  ctx.fillText(meta.label, x + 32, yCenter);
   ctx.textBaseline = "alphabetic";
 }
 
@@ -231,8 +243,8 @@ export async function buildFlyerFile(data: ShareCardData): Promise<File> {
   const tx = PAD + qrSize + 56;
   const tw = W - tx - PAD;
   ctx.fillStyle = "#111827";
-  fitText(ctx, "Escané con tu cámara", tw, 56);
-  ctx.fillText("Escané con tu cámara", tx, qrY + 120);
+  fitText(ctx, "Escaneá con tu cámara", tw, 56);
+  ctx.fillText("Escaneá con tu cámara", tx, qrY + 120);
   ctx.fillStyle = "#4b5563";
   ctx.font = `normal 44px ${FONT}`;
   ctx.fillText("para ver el reporte,", tx, qrY + 200);

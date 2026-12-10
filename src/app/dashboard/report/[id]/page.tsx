@@ -6,10 +6,10 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 import { SPECIES_LABEL } from "@/lib/report-labels";
-import { Badge } from "@/components/ui/badge";
+//import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import ReportMapView from "@/components/ReportMapView";
-
+import { ReportTypeBadge } from "@/components/ReportTypeBadge";
 type Params = Promise<{ id: string }>;
 
 /* ───────────── Shell estático ───────────── */
@@ -76,15 +76,7 @@ async function ReportDetail({ params }: { params: Params }) {
               ({SPECIES_LABEL[report.species] ?? "Otro"})
             </span>
           </h1>
-          <Badge
-            className={cn(
-              report.type === "LOST"
-                ? "bg-red-500 hover:bg-red-600"
-                : "bg-green-500 hover:bg-green-600",
-            )}
-          >
-            {report.type === "LOST" ? "PERDIDA" : "ENCONTRADA"}
-          </Badge>
+          <ReportTypeBadge type={report.type} />
         </div>
 
         <p className="text-gray-600">{report.description}</p>

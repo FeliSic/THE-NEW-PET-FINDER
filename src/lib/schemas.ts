@@ -26,7 +26,7 @@ const ALLOWED_IMAGE_TYPES = [
 ];
 
 export const reportSchema = z.object({
-  type: z.enum(["LOST", "FOUND"], {
+  type: z.enum(["LOST", "FOUND", "TRANSIT", "ADOPTION"], {
     error: "Debes seleccionar si la mascota está perdida o fue encontrada",
   }),
   species: z.enum(["DOG", "CAT", "BIRD", "OTHER"], {

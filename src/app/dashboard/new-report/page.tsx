@@ -133,6 +133,8 @@ export default function NewReportPage() {
                     <option value="">Seleccionar...</option>
                     <option value="LOST">🔴 Mascota Perdida</option>
                     <option value="FOUND">🟢 Mascota Encontrada</option>
+                    <option value="TRANSIT">🟡 Mascota en Tránsito</option>
+                    <option value="ADOPTION">🟠 Mascota en Adopción</option>
                   </select>
                   {errors.type && (
                     <p className="text-sm text-red-600">
