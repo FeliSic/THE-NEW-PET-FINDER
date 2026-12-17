@@ -13,6 +13,7 @@ import {
   MAX_IMAGE_BYTES,
   MAX_REPORTS_PER_HOUR,
 } from "@/lib/report-limits";
+import { sendNewReportNotification } from "@/lib/push";
 
 // Valida que sea una imagen real, la achica y elimina el EXIF (GPS incluido)
 type SanitizeResult = { ok: true; file: File } | { ok: false; error: string };
@@ -105,12 +106,18 @@ export async function createReport(formData: FormData) {
   }
 
   let uploaded: { url: string; publicId: string } | null = null;
+  let created: {
+    id: string;
+    type: string;
+    petName: string | null;
+    locationRef: string | null;
+  } | null = null;
 
   try {
     uploaded = await uploadImageToCloudinary(cleanImage.file);
     const publicCoords = obfuscateCoordinates(data.lat, data.lng, 50);
 
-    await prisma.report.create({
+    created = await prisma.report.create({
       data: {
         type: data.type,
         species: data.species,
@@ -136,6 +143,10 @@ export async function createReport(formData: FormData) {
       error: "Ocurrió un error al guardar el reporte. Intentá de nuevo.",
     };
   }
+
+  // Fuera del try: el catch de arriba ya retornó, así que acá solo se llega
+  // con el reporte creado. Un fallo de push jamás borra la foto de un reporte vivo.
+  if (created) await sendNewReportNotification(created);
 
   revalidatePath("/dashboard");
   return { success: true };
