@@ -1,5 +1,6 @@
 // src/components/NotifyToggle.tsx
 "use client";
+
 import { useEffect, useState } from "react";
 import { Bell, BellRing, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -69,14 +70,13 @@ export function NotifyToggle() {
       });
 
       const keys = sub.toJSON().keys as { p256dh: string; auth: string };
-
       const res = await subscribePush({ endpoint: sub.endpoint, keys });
 
       if ("error" in res) throw new Error(res.error);
 
       setState("on");
     } catch (error) {
-      console.error("[NotifyToggle] Error en enable:", error);
+      console.error("[NotifyToggle] Error al activar:", error);
       setState("off");
     }
   }
@@ -91,16 +91,14 @@ export function NotifyToggle() {
         await sub.unsubscribe();
         await unsubscribePush(endpoint);
       }
-
       setState("off");
     } catch (error) {
-      console.error("[NotifyToggle] Error en disable:", error);
+      console.error("[NotifyToggle] Error al desactivar:", error);
       setState("off");
     }
   }
 
   if (state === "unsupported" || state === "checking") {
-    console.log("[NotifyToggle] No renderizando button (state:", state, ")");
     return null;
   }
 
@@ -109,14 +107,7 @@ export function NotifyToggle() {
   return (
     <button
       type="button"
-      onClick={() => {
-        console.log("[NotifyToggle] onClick ejecutándose, on:", on);
-        if (on) {
-          disable();
-        } else {
-          enable();
-        }
-      }}
+      onClick={on ? disable : enable}
       disabled={state === "busy"}
       aria-pressed={on}
       title={
