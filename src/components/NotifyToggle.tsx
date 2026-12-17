@@ -1,6 +1,5 @@
 // src/components/NotifyToggle.tsx
 "use client";
-
 import { useEffect, useState } from "react";
 import { Bell, BellRing, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
