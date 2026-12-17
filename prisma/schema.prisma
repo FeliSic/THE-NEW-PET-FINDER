@@ -30,6 +30,16 @@ enum ReportStatus {
   EXPIRED
 }
 
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userId    String?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
 model User {
   id            String    @id @default(cuid())
   email         String    @unique
@@ -39,6 +49,7 @@ model User {
 
   reports       Report[]
   contacts      Contact[]
+  pushSubscriptions PushSubscription[]
 
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt

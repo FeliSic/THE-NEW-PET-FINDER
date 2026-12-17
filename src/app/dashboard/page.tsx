@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import LogoutButton from "@/components/LogoutButton";
 import { ReportsBrowser, type BrowserReport } from "@/components/ReportBrowser";
+import { NotifyToggle } from "@/components/NotifyToggle";
 
 /* ───────────── Acción de servidor (se pasa al browser como prop) ───────────── */
 
@@ -62,6 +63,7 @@ async function HeaderActions() {
   if (!session?.user) {
     return (
       <div className="flex items-center gap-2">
+        <NotifyToggle />
         <Link href="/register" className={cn(buttonVariants({ size: "sm" }))}>
           Crear cuenta
         </Link>
@@ -75,7 +77,7 @@ async function HeaderActions() {
       <span className="hidden text-sm text-gray-600 sm:inline">
         Hola, {name}
       </span>
-
+      <NotifyToggle />
       <Link
         href="/dashboard/new-report"
         className={cn(buttonVariants({ size: "sm" }), "gap-2")}
@@ -83,7 +85,6 @@ async function HeaderActions() {
         <Plus className="h-4 w-4" />
         <span className="hidden sm:inline">Nuevo Reporte</span>
       </Link>
-
       <LogoutButton />
     </div>
   );
