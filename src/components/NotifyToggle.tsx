@@ -33,12 +33,15 @@ export function NotifyToggle() {
         if (alive) setState("unsupported");
         return;
       }
+
       if (Notification.permission === "denied") {
         if (alive) setState("blocked");
         return;
       }
+
       const reg = await navigator.serviceWorker.getRegistration();
       const sub = await reg?.pushManager.getSubscription();
+
       if (alive) setState(sub ? "on" : "off");
     })();
     return () => {
@@ -50,23 +53,31 @@ export function NotifyToggle() {
     setState("busy");
     try {
       const permission = await Notification.requestPermission();
+
       if (permission !== "granted") {
         setState(permission === "denied" ? "blocked" : "off");
         return;
       }
+
       await navigator.serviceWorker.register("/sw.js");
       const reg = await navigator.serviceWorker.ready;
+
       const sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(
           process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
         ),
       });
+
       const keys = sub.toJSON().keys as { p256dh: string; auth: string };
+
       const res = await subscribePush({ endpoint: sub.endpoint, keys });
+
       if ("error" in res) throw new Error(res.error);
+
       setState("on");
-    } catch {
+    } catch (error) {
+      console.error("[NotifyToggle] Error en enable:", error);
       setState("off");
     }
   }
@@ -81,19 +92,32 @@ export function NotifyToggle() {
         await sub.unsubscribe();
         await unsubscribePush(endpoint);
       }
+
       setState("off");
-    } catch {
+    } catch (error) {
+      console.error("[NotifyToggle] Error en disable:", error);
       setState("off");
     }
   }
 
-  if (state === "unsupported" || state === "checking") return null;
+  if (state === "unsupported" || state === "checking") {
+    console.log("[NotifyToggle] No renderizando button (state:", state, ")");
+    return null;
+  }
 
   const on = state === "on";
+
   return (
     <button
       type="button"
-      onClick={on ? disable : enable}
+      onClick={() => {
+        console.log("[NotifyToggle] onClick ejecutándose, on:", on);
+        if (on) {
+          disable();
+        } else {
+          enable();
+        }
+      }}
       disabled={state === "busy"}
       aria-pressed={on}
       title={
